@@ -4,3 +4,33 @@
 .world-css { z-index: 1; pointer-events: none; }
 .world-gl { z-index: 2; pointer-events: none; }
 .screen-el { width: 800px; height: 600px; background: #05070d; pointer-events: none; }
+
+/* "i" points: a little marker that appears over each thing you find, like Island Flyover */
+.i-point {
+  position: absolute; left: -14px; top: -14px; z-index: 3; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; opacity: 0; pointer-events: none;
+  font-family: 'Nunito Variable', Nunito, system-ui, sans-serif; font-weight: 800; font-size: 1rem; line-height: 1;
+  color: #fff3c4; background: rgba(9, 12, 30, 0.86); border: 1.5px solid rgba(255, 214, 120, 0.85);
+  box-shadow: 0 0 0 0 rgba(255, 200, 90, 0.5), 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 14px rgba(255, 200, 90, 0.35);
+  transition: opacity 0.25s ease, background 0.2s;
+}
+.i-point span { display: block; animation: i-bob 2.2s ease-in-out infinite; text-shadow: 0 0 6px rgba(255, 200, 80, 0.7); pointer-events: none; }
+.i-point::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid rgba(255, 214, 120, 0.5); animation: i-ring 2.2s ease-out infinite; }
+.i-point:hover, .i-point[data-open] { background: rgba(40, 32, 10, 0.92); }
+@keyframes i-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes i-ring { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+/* the description card: dark pill, gold edge, soft cream text */
+.i-card {
+  position: absolute; z-index: 4; width: max-content; max-width: 220px; padding: 9px 16px 10px; opacity: 0; cursor: pointer;
+  text-align: center; border-radius: 14px; font-family: 'Nunito Variable', Nunito, system-ui, sans-serif;
+  background: rgba(9, 12, 30, 0.86); backdrop-filter: blur(5px); border: 1px solid rgba(255, 214, 120, 0.45);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 200, 90, 0.12);
+  transition: opacity 0.25s ease; animation: i-card-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes i-card-in { from { transform: translateY(8px) scale(0.85); } to { transform: none; } }
+.i-card h3 { margin: 0; font-size: 1.02rem; line-height: 1.25; font-weight: 700; color: #fff3c4; letter-spacing: 0.01em; text-shadow: 0 0 8px rgba(255, 200, 80, 0.45); }
+.i-card-kicker { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd98a; margin-bottom: 2px; font-weight: 700; }
+.i-card p { margin: 4px 0 0; font-size: 0.78rem; line-height: 1.4; color: #f3ead0; font-weight: 500; }
+.i-card p.placeholder { color: rgba(243, 234, 208, 0.55); font-style: italic; }
+.i-card a { display: inline-block; margin-top: 5px; font-size: 0.74rem; color: #fff3c4; text-decoration: underline; }

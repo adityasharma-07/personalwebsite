@@ -1,8 +1,10 @@
 /**
- * Things on the desk you can click at the desk stage. For now each card just names the object.
- * Add `kicker` (small label above), `body` (a sentence or two) and/or `link` to any entry
- * and the card will show them.
+ * Things to find at the desk. Finding one pops an "i" marker over it; the marker opens a card.
+ * Fill in `body` (a sentence about the object and why it matters to you) to replace the
+ * placeholder. `kicker` (small label above the title) and `link` are optional too.
  */
+export const PLACEHOLDER = 'A few words about this will go here soon.'
+
 export type DeskItem = {
   title: string
   kicker?: string
@@ -23,7 +25,9 @@ export const DESK_ITEMS: Record<string, DeskItem> = {
   photos: { title: 'Photos' },
   bonsai: { title: 'Bonsai' },
   birdie: { title: 'Shuttlecock' },
-  // the lamp is a light switch, not a card: see LAMP in World.tsx
+  lantern: { title: 'Lantern' },
+  // the hidden one: water the bonsai three times
+  bloom: { title: 'Blossoms' },
 }
 
 /** Which clickable item a mesh belongs to, from its model file and the names from the mesh up to the model root. */

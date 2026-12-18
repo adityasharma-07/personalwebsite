@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
 import Desktop from '../desktop/Desktop'
-import { itemIdFor } from './deskItems'
+import { DESK_ITEMS, PLACEHOLDER, itemIdFor } from './deskItems'
 import { setStageAudio, sfx, unlock } from '../audio'
-import { markFound, register } from '../found'
+import { getFound, markFound, register, subscribeFound } from '../found'
 import './world.css'
 
 /**
@@ -67,6 +67,12 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     return d
   })
   const [mountDesktop, setMountDesktop] = useState(false)
+  const foundNow = useSyncExternalStore(subscribeFound, getFound)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const openRef = useRef<string | null>(null)
+  const showCardRef = useRef<(id: string | null) => void>(() => {})
+  const cardRef = useRef<HTMLDivElement>(null)
+  const markerEls = useRef(new Map<string, HTMLElement>())
 
   useEffect(() => {
     const mount = mountRef.current!
@@ -183,6 +189,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     const lampGlass: Glow[] = [] // the lamp is a switch, so its glass is dimmed by hand, not by hover
     let lampOn = true
     let lampLevel = 1
+    const itemMeshes = new Map<string, THREE.Mesh[]>()
     const itemGlow = new Map<string, Glow[]>()
     const tag = (root3d: THREE.Object3D, part: Part, skip?: THREE.Object3D, file?: string) =>
       root3d.traverse((o) => {
@@ -200,6 +207,8 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
           const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m.clone())
           mesh.material = Array.isArray(mesh.material) ? mats : mats[0]
           register(id)
+          if (!itemMeshes.has(id)) itemMeshes.set(id, [])
+          itemMeshes.get(id)!.push(mesh)
           if (!itemGlow.has(id)) itemGlow.set(id, [])
           for (const m of mats) {
             const sm = m as THREE.MeshStandardMaterial
@@ -234,6 +243,16 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         lit.add(id)
       }
     }
+
+    // the description card for a found thing (null closes it)
+    const showCard = (id: string | null) => {
+      if (id === openRef.current) id = null
+      if (id) sfx.select()
+      else if (openRef.current) sfx.deselect()
+      openRef.current = id
+      setOpenId(id)
+    }
+    showCardRef.current = showCard
 
     // ---- the birdie: flicks up off the desk, tumbles, lands and settles back where it started ----
     let birdie: THREE.Object3D | null = null
@@ -426,7 +445,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
           bloomed = true
           bloomT = 0
           sfx.bloom()
-          markFound('bloom')
+          if (markFound('bloom')) showCard('bloom')
           flowers.forEach((f) => f.g.traverse((o) => {
             if (o.type === 'Mesh') {
               o.userData.part = 'desk'
@@ -575,6 +594,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       setStageAudio(next)
       stageRef.current = next
       hoveredItem = null
+      if (openRef.current) showCard(null)
       root?.setAttribute('data-stage', String(next))
     }
     const forward = () => setStage(stageRef.current + 1)
@@ -605,11 +625,13 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       }
     }
     const onDown = (e: PointerEvent) => {
-      if (stageRef.current === 2 || (e.target as HTMLElement).closest('a, button')) return
+      if (stageRef.current === 2 || (e.target as HTMLElement).closest('a, button, .i-card')) return
       if (!settled()) return
       const item = pickItem(e.clientX, e.clientY)
+      if (openRef.current) showCard(null)
       if (item) {
-        markFound(item)
+        const first = markFound(item)
+        if (first) showCard(item)
         if (item === 'lantern') {
           lampOn = !lampOn
           sfx.lamp(lampOn)
@@ -617,7 +639,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         else if (item === 'bonsai') {
           if (waterT < 0 && waterLevel < 3) waterLevel++
           waterBonsai()
-        } else sfx.select()
+        } else if (!first) showCard(item)
         return
       }
       if (advancesFrom(pick(e.clientX, e.clientY))) forward()
@@ -633,7 +655,9 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       mount.style.cursor = item || (settled() && advancesFrom(pick(e.clientX, e.clientY))) ? 'pointer' : ''
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (openRef.current && (e.key === 'Escape' || e.key === 'Backspace')) {
+        showCard(null) // close the card first, then step back on the next press
+      } else if (e.key === 'Escape' || e.key === 'Backspace') {
         if (stageRef.current > 0 && (e.key === 'Escape' || document.activeElement === document.body)) back()
       } else if (
         (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') &&
@@ -669,6 +693,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     const screenQuat = new THREE.Quaternion()
     const screenNormal = new THREE.Vector3()
     const tgt = new THREE.Vector3()
+    const box = new THREE.Box3()
     const dir = new THREE.Vector3()
     let raf = 0
     let desktopMounted = false
@@ -749,6 +774,36 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         glow.position.copy(screenWorldPos).addScaledVector(screenNormal, 0.25)
       }
 
+      // i-point markers ride above their object; the open card hangs over its marker
+      const uiOn = stageRef.current === 1 && settled()
+      const mw = mount.clientWidth
+      const mh = mount.clientHeight
+      markerEls.current.forEach((el, id) => {
+        const meshes = itemMeshes.get(id === 'bloom' ? 'bonsai' : id)
+        if (!uiOn || !meshes?.length) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          return
+        }
+        box.makeEmpty()
+        meshes.forEach((m) => box.expandByObject(m))
+        const top = tmp.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(camera)
+        const px = (top.x * 0.5 + 0.5) * mw + (id === 'bloom' ? 34 : 0)
+        const py = (-top.y * 0.5 + 0.5) * mh - 26
+        el.style.transform = `translate(${px}px, ${py}px)`
+        el.style.opacity = '1'
+        el.style.pointerEvents = 'auto'
+        if (id === openRef.current && cardRef.current) {
+          const card = cardRef.current
+          const cw = card.offsetWidth
+          const ch = card.offsetHeight
+          card.style.left = `${Math.min(mw - cw - 8, Math.max(8, px - cw / 2))}px`
+          card.style.top = `${py - ch - 22 > 56 ? py - ch - 22 : Math.min(mh - ch - 8, py + 46)}px`
+          card.style.opacity = '1'
+        }
+      })
+      if (cardRef.current && !uiOn) cardRef.current.style.opacity = '0'
+
       tickBirdie(dt)
       tickBonsai(dt)
 
@@ -800,7 +855,42 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
 
   return (
     <>
-      <div ref={mountRef} className="world" />
+      <div ref={mountRef} className="world">
+        {[...foundNow.ids].filter((id) => DESK_ITEMS[id]).map((id) => (
+          <button
+            key={id}
+            className="i-point"
+            data-open={openId === id || undefined}
+            ref={(el) => {
+              if (el) markerEls.current.set(id, el)
+              else markerEls.current.delete(id)
+            }}
+            aria-label={`${DESK_ITEMS[id].title}: show info`}
+            onClick={() => showCardRef.current(id)}
+          >
+            <span>i</span>
+          </button>
+        ))}
+        {openId && DESK_ITEMS[openId] && (
+          <div
+            className="i-card"
+            ref={cardRef}
+            key={openId}
+            role="dialog"
+            aria-label={DESK_ITEMS[openId].title}
+            onClick={() => showCardRef.current(null)}
+          >
+            {DESK_ITEMS[openId].kicker && <div className="i-card-kicker">{DESK_ITEMS[openId].kicker}</div>}
+            <h3>{DESK_ITEMS[openId].title}</h3>
+            <p className={DESK_ITEMS[openId].body ? undefined : 'placeholder'}>{DESK_ITEMS[openId].body ?? PLACEHOLDER}</p>
+            {DESK_ITEMS[openId].link && (
+              <a href={DESK_ITEMS[openId].link!.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                {DESK_ITEMS[openId].link!.label}
+              </a>
+            )}
+          </div>
+        )}
+      </div>
       {mountDesktop &&
         createPortal(
           // Shut Down steps back one level (to the desk) instead of all the way out.

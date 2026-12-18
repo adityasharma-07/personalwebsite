@@ -15,13 +15,13 @@ const found = new Set<string>(
   })(),
 )
 const listeners = new Set<() => void>()
-export type FoundSnapshot = { found: number; total: number; lastFoundAt: number }
-let snapshot: FoundSnapshot = { found: 0, total: 0, lastFoundAt: 0 }
+export type FoundSnapshot = { found: number; total: number; lastFoundAt: number; ids: ReadonlySet<string> }
+let snapshot: FoundSnapshot = { found: 0, total: 0, lastFoundAt: 0, ids: new Set() }
 
 function recompute(newlyFound: boolean) {
   let n = 0
   registered.forEach((id) => found.has(id) && n++)
-  snapshot = { found: n, total: registered.size, lastFoundAt: newlyFound ? Date.now() : snapshot.lastFoundAt }
+  snapshot = { found: n, total: registered.size, lastFoundAt: newlyFound ? Date.now() : snapshot.lastFoundAt, ids: new Set(found) }
   listeners.forEach((f) => f())
 }
 
@@ -31,9 +31,9 @@ export function register(id: string) {
   recompute(false)
 }
 
-/** Call whenever the visitor discovers something. Safe to call repeatedly. */
-export function markFound(id: string) {
-  if (!registered.has(id) || found.has(id)) return
+/** Call whenever the visitor discovers something. Safe to call repeatedly; true only the first time. */
+export function markFound(id: string): boolean {
+  if (!registered.has(id) || found.has(id)) return false
   found.add(id)
   try {
     localStorage.setItem(KEY, JSON.stringify([...found]))
@@ -43,6 +43,7 @@ export function markFound(id: string) {
   recompute(true)
   if (snapshot.found === snapshot.total) sfx.complete()
   else sfx.found()
+  return true
 }
 
 export const subscribeFound = (fn: () => void) => {
