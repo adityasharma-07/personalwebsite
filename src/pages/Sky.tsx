@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '@fontsource-variable/nunito'
 import { getMuted, setMuted, sfx, subscribeMute, unlock } from '../audio'
+import { getFound, markFound, register, subscribeFound } from '../found'
 import Starfield, { type StarLink } from '../components/Starfield'
 import LinkIcon from '../components/LinkIcon'
 import type { WorldApi } from '../scene/World'
@@ -32,6 +33,9 @@ const LINKS_TALL: StarLink[] = [
   { id: 'resume', label: 'Resume', href: RESUME_PDF, x: 0.7, y: 0.78, external: true },
 ]
 
+// the link stars count as things to find
+;['github', 'linkedin', 'resume', 'email'].forEach((id) => register(`link-${id}`))
+
 const tallQuery = window.matchMedia('(max-aspect-ratio: 4/5)')
 const subscribeTall = (fn: () => void) => {
   tallQuery.addEventListener('change', fn)
@@ -47,6 +51,7 @@ export default function Sky() {
   const apiRef = useRef<WorldApi>({ back: () => {}, forward: () => {} })
   const muted = useSyncExternalStore(subscribeMute, getMuted)
   const LINKS = useSyncExternalStore(subscribeTall, getTall) ? LINKS_TALL : LINKS_WIDE
+  const progress = useSyncExternalStore(subscribeFound, getFound)
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
@@ -86,7 +91,10 @@ export default function Sky() {
               hoveredRef.current = l.id
               sfx.hover()
             }}
-            onClick={() => sfx.linkClick()}
+            onClick={() => {
+              sfx.linkClick()
+              markFound(`link-${l.id}`)
+            }}
             onPointerLeave={() => (hoveredRef.current = null)}
             onFocus={() => (hoveredRef.current = l.id)}
             onBlur={() => (hoveredRef.current = null)}
@@ -98,6 +106,18 @@ export default function Sky() {
         ))}
 
         <p className="sky-hint">scroll or click the island to fly to the desk &nbsp;·&nbsp; press and hold the sky</p>
+      </div>
+
+      <div
+        className="found-counter"
+        data-ready={ready || undefined}
+        data-complete={(progress.total > 0 && progress.found === progress.total) || undefined}
+        title="things you've found: keep looking"
+        aria-label={`${progress.found} of ${progress.total} things found`}
+      >
+        <span className="found-star" key={progress.lastFoundAt} data-pop={progress.lastFoundAt > 0 || undefined}>✦</span>
+        <b>{progress.found}</b>
+        <span className="found-total">/ {progress.total}</span>
       </div>
 
       <button

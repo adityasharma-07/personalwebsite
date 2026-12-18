@@ -5,8 +5,9 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
 import Desktop from '../desktop/Desktop'
-import { DESK_ITEMS, itemIdFor } from './deskItems'
+import { itemIdFor } from './deskItems'
 import { setStageAudio, sfx, unlock } from '../audio'
+import { markFound, register } from '../found'
 import './world.css'
 
 /**
@@ -37,6 +38,7 @@ const DESK_DIR = new THREE.Vector3(0.22, 0.42, 1).normalize()
 // -----------------------------------------------------------------------------
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+const easeOutBack = (p: number) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
 
 type Part = 'island' | 'desk' | 'computer'
@@ -65,9 +67,6 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     return d
   })
   const [mountDesktop, setMountDesktop] = useState(false)
-  const [cardId, setCardId] = useState<string | null>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
-  const closeCardRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     const mount = mountRef.current!
@@ -184,7 +183,6 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     const lampGlass: Glow[] = [] // the lamp is a switch, so its glass is dimmed by hand, not by hover
     let lampOn = true
     let lampLevel = 1
-    const itemMeshes = new Map<string, THREE.Mesh[]>()
     const itemGlow = new Map<string, Glow[]>()
     const tag = (root3d: THREE.Object3D, part: Part, skip?: THREE.Object3D, file?: string) =>
       root3d.traverse((o) => {
@@ -201,9 +199,8 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
           mesh.userData.item = id
           const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m.clone())
           mesh.material = Array.isArray(mesh.material) ? mats : mats[0]
-          if (!itemMeshes.has(id)) itemMeshes.set(id, [])
+          register(id)
           if (!itemGlow.has(id)) itemGlow.set(id, [])
-          itemMeshes.get(id)!.push(mesh)
           for (const m of mats) {
             const sm = m as THREE.MeshStandardMaterial
             if (!sm.emissive) continue
@@ -217,10 +214,9 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       })
 
     let hoveredItem: string | null = null
-    let selectedItem: string | null = null
     const lit = new Set<string>()
     const applyGlow = () => {
-      const want = new Set([hoveredItem, selectedItem].filter((v): v is string => !!v))
+      const want = new Set([hoveredItem].filter((v): v is string => !!v))
       for (const id of [...lit]) {
         if (want.has(id)) continue
         itemGlow.get(id)?.forEach((g) => {
@@ -238,14 +234,236 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         lit.add(id)
       }
     }
-    const selectItem = (id: string | null) => {
-      if (id) sfx.select()
-      else if (selectedItem) sfx.deselect()
-      selectedItem = id
-      setCardId(id)
-      applyGlow()
+
+    // ---- the birdie: flicks up off the desk, tumbles, lands and settles back where it started ----
+    let birdie: THREE.Object3D | null = null
+    const birdieHome = new THREE.Vector3()
+    const birdieHomeQ = new THREE.Quaternion()
+    const birdieMid = new THREE.Vector3(0.009, 0.03, 0) // its middle, so it spins about itself
+    const birdieQ = new THREE.Quaternion()
+    const birdieSpin = new THREE.Euler(0, 0, 0, 'YXZ')
+    const birdieOff = new THREE.Vector3()
+    const BIRDIE_FLIGHT = 1.7
+    const BIRDIE_HOP = 0.3
+    let birdieT = -1
+    let birdieLanded = false
+    const flickBirdie = () => {
+      if (!birdie || birdieT >= 0) return
+      birdieT = 0
+      birdieLanded = false
+      sfx.flick()
     }
-    closeCardRef.current = () => selectItem(null)
+    const tickBirdie = (dt: number) => {
+      if (!birdie || birdieT < 0) return
+      birdieT += dt
+      let lift = 0
+      let yaw = 0
+      let tumble = 0
+      if (birdieT < BIRDIE_FLIGHT) {
+        const u = birdieT / BIRDIE_FLIGHT
+        lift = 4 * 0.5 * u * (1 - u)
+        yaw = Math.PI * 4 * (1 - (1 - u) * (1 - u)) // ends exactly two full turns, slowing as it lands
+        tumble = Math.sin(u * Math.PI) * 1.1
+      } else {
+        if (!birdieLanded) {
+          birdieLanded = true
+          sfx.tap()
+        }
+        const v = (birdieT - BIRDIE_FLIGHT) / BIRDIE_HOP
+        lift = v < 1 ? 0.035 * Math.sin(v * Math.PI) : 0
+        if (v >= 1) birdieT = -1
+      }
+      birdieSpin.set(tumble, yaw, 0)
+      birdieQ.setFromEuler(birdieSpin)
+      const q = birdieT < 0 ? birdieHomeQ : birdieQ.premultiply(birdieHomeQ)
+      birdie.quaternion.copy(q)
+      // keep the birdie's middle fixed while it turns
+      birdieOff.copy(birdieMid).applyQuaternion(birdieHomeQ).sub(birdieMid.clone().applyQuaternion(q))
+      birdie.position.copy(birdieHome).add(birdieOff)
+      birdie.position.y += lift
+    }
+
+    // ---- the bonsai: a watering can, three waterings of growth, then pink blossoms ----
+    let bonsai: THREE.Object3D | null = null
+    const bonsaiParts: THREE.Object3D[] = []
+    const BONSAI_PIVOT_Y = 0.045
+    let bonsaiS = 1
+    let bonsaiTarget = 1
+    let waterLevel = 0
+    let waterT = -1
+    let waterSounds = 0 // 1 = grow chime played, 2 = bloom played
+    let bloomT = -1
+    let bloomed = false
+    const flowers: { g: THREE.Group; base: number }[] = []
+    const can = new THREE.Group()
+    can.visible = false
+    const canTip = new THREE.Vector3(-0.098, 0.049, 0)
+    const drops: { m: THREE.Mesh; vy: number; vx: number }[] = []
+    let dropCarry = 0
+    const waterBonsai = () => {
+      if (!bonsai || waterT >= 0) return
+      waterT = 0
+      waterSounds = 0
+      sfx.water()
+    }
+    const setupBonsai = (root: THREE.Object3D) => {
+      bonsai = root
+      register('bloom')
+      for (const name of ['trunk', 'canopy']) {
+        const o = root.getObjectByName(name)
+        if (o) bonsaiParts.push(o)
+      }
+      // watering can (low-poly, teal)
+      const tealMat = new THREE.MeshStandardMaterial({ color: 0x5fb3c4, roughness: 0.55, metalness: 0.25, emissive: 0x16424d, emissiveIntensity: 0.3 })
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 14), tealMat)
+      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.013, 0.09, 8), tealMat)
+      spout.position.set(-0.06, 0.025, 0)
+      spout.rotation.z = 1.0
+      const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.012, 10), tealMat)
+      rose.position.copy(canTip).add(new THREE.Vector3(-0.004, 0.003, 0))
+      rose.rotation.z = 1.0
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14, Math.PI), tealMat)
+      handle.position.set(0.045, 0, 0)
+      handle.rotation.z = -Math.PI / 2
+      can.add(body, spout, rose, handle)
+      root.add(can)
+      // droplets
+      const dropGeo = new THREE.SphereGeometry(0.006, 6, 5)
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.9 })
+      for (let i = 0; i < 40; i++) {
+        const m = new THREE.Mesh(dropGeo, dropMat)
+        m.scale.set(0.9, 1.5, 0.9)
+        m.visible = false
+        root.add(m)
+        drops.push({ m, vy: 0, vx: 0 })
+      }
+      // blossoms: a scatter of little pink flowers on the leaves, hidden until it blooms
+      const canopy = root.getObjectByName('canopy')
+      if (!canopy) return
+      const cands: { p: THREE.Vector3; n: THREE.Vector3 }[] = []
+      canopy.traverse((o) => {
+        if (o.type !== 'Mesh') return
+        o.updateMatrix()
+        const geo = (o as THREE.Mesh).geometry
+        const pos = geo.attributes.position
+        const nor = geo.attributes.normal
+        for (let i = 0; i < pos.count; i++) {
+          const p = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrix)
+          const n = new THREE.Vector3().fromBufferAttribute(nor, i).transformDirection(o.matrix)
+          if (p.y > 0.16 && n.y > -0.1) cands.push({ p, n })
+        }
+      })
+      let seed = 7
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+      const chosen: { p: THREE.Vector3; n: THREE.Vector3 }[] = []
+      for (let tries = 0; tries < 800 && chosen.length < 30 && cands.length; tries++) {
+        const c = cands[Math.floor(rnd() * cands.length)]
+        if (chosen.every((o) => o.p.distanceTo(c.p) > 0.034)) chosen.push(c)
+      }
+      const petalGeo = new THREE.SphereGeometry(0.011, 8, 6)
+      const centreGeo = new THREE.SphereGeometry(0.006, 8, 6)
+      const petalMat = new THREE.MeshStandardMaterial({ color: 0xff9fc4, emissive: 0xff4f94, emissiveIntensity: 0.4, roughness: 0.6 })
+      const centreMat = new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffc233, emissiveIntensity: 0.6 })
+      const up = new THREE.Vector3(0, 1, 0)
+      for (const c of chosen) {
+        const g = new THREE.Group()
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2
+          const petal = new THREE.Mesh(petalGeo, petalMat)
+          petal.position.set(Math.cos(a) * 0.011, 0, Math.sin(a) * 0.011)
+          petal.scale.set(1, 0.45, 1)
+          g.add(petal)
+        }
+        const centre = new THREE.Mesh(centreGeo, centreMat)
+        centre.position.y = 0.004
+        g.add(centre)
+        g.position.copy(c.p).addScaledVector(c.n, 0.006)
+        g.quaternion.setFromUnitVectors(up, c.n)
+        g.rotateY(rnd() * 6.28)
+        g.scale.setScalar(0)
+        g.visible = false
+        canopy.add(g)
+        flowers.push({ g, base: 0.85 + rnd() * 0.5 })
+      }
+    }
+    const tipWorld = new THREE.Vector3()
+    const tickBonsai = (dt: number) => {
+      if (!bonsai) return
+      if (waterT >= 0) {
+        waterT += dt
+        const w = waterT
+        const appear = clamp01(w / 0.5)
+        const vis = appear * (1 - clamp01((w - 2.0) / 0.5))
+        can.visible = vis > 0.001
+        can.scale.setScalar(0.6 + 0.4 * vis)
+        can.position.set(0.17, 0.4 + (1 - appear) * 0.1, 0)
+        can.rotation.z = 0.55 * clamp01((w - 0.3) / 0.4) * (1 - clamp01((w - 1.9) / 0.4))
+        if (w > 0.7 && w < 1.8) {
+          dropCarry += dt * 38
+          while (dropCarry >= 1) {
+            dropCarry -= 1
+            const d = drops.find((x) => !x.m.visible)
+            if (!d) break
+            can.updateWorldMatrix(true, false)
+            tipWorld.copy(canTip)
+            can.localToWorld(tipWorld)
+            bonsai.worldToLocal(tipWorld)
+            d.m.position.copy(tipWorld)
+            d.m.position.x += (Math.random() - 0.5) * 0.012
+            d.m.position.z += (Math.random() - 0.5) * 0.02
+            d.vy = -0.08
+            d.vx = -0.05 - Math.random() * 0.05
+            d.m.visible = true
+          }
+        }
+        if (w > 1.1 && bonsaiTarget < 1 + 0.12 * waterLevel) bonsaiTarget = 1 + 0.12 * waterLevel
+        if (w > 1.4 && waterSounds < 1) {
+          waterSounds = 1
+          sfx.grow()
+        }
+        if (w > 1.9 && waterSounds < 2 && waterLevel >= 3 && !bloomed) {
+          waterSounds = 2
+          bloomed = true
+          bloomT = 0
+          sfx.bloom()
+          markFound('bloom')
+          flowers.forEach((f) => f.g.traverse((o) => {
+            if (o.type === 'Mesh') {
+              o.userData.part = 'desk'
+              o.userData.item = 'bonsai'
+              pickable.push(o)
+            }
+          }))
+        }
+        if (w > 2.5) {
+          waterT = -1
+          can.visible = false
+        }
+      }
+      for (const d of drops) {
+        if (!d.m.visible) continue
+        d.vy -= 1.4 * dt
+        d.m.position.y += d.vy * dt
+        d.m.position.x += d.vx * dt
+        if (d.m.position.y < 0.2) d.m.visible = false
+      }
+      if (waterLevel === 0 && bonsaiS === 1) return
+      bonsaiS += (bonsaiTarget - bonsaiS) * (1 - Math.exp(-dt * 3.2))
+      if (Math.abs(bonsaiTarget - bonsaiS) < 0.0004) bonsaiS = bonsaiTarget
+      for (const o of bonsaiParts) {
+        o.scale.setScalar(bonsaiS)
+        o.position.set(0, BONSAI_PIVOT_Y * (1 - bonsaiS), 0)
+      }
+      if (bloomT >= 0) {
+        bloomT += dt
+        flowers.forEach((f, i) => {
+          const u = clamp01((bloomT - i * 0.07) / 0.55)
+          f.g.visible = u > 0
+          f.g.scale.setScalar(Math.max(0, easeOutBack(u)) * f.base)
+        })
+        if (bloomT > 6) bloomT = -1
+      }
+    }
 
     const loader = new GLTFLoader()
     let disposed = false
@@ -287,6 +505,12 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         gltf.scene.position.copy(deskAt).add(at)
         floater.add(gltf.scene)
         tag(gltf.scene, 'desk', undefined, PROPS[i][0])
+        if (PROPS[i][0] === 'birdie') {
+          birdie = gltf.scene
+          birdieHome.copy(birdie.position)
+          birdieHomeQ.copy(birdie.quaternion)
+        }
+        if (PROPS[i][0] === 'bonsai') setupBonsai(gltf.scene)
         if (PROPS[i][0] === 'lantern') lampAnchor = gltf.scene.getObjectByName('lantern_light_anchor')!
       })
 
@@ -351,7 +575,6 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       setStageAudio(next)
       stageRef.current = next
       hoveredItem = null
-      selectItem(null)
       root?.setAttribute('data-stage', String(next))
     }
     const forward = () => setStage(stageRef.current + 1)
@@ -382,28 +605,25 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       }
     }
     const onDown = (e: PointerEvent) => {
-      if (stageRef.current === 2 || (e.target as HTMLElement).closest('a, button, .desk-card')) return
+      if (stageRef.current === 2 || (e.target as HTMLElement).closest('a, button')) return
       if (!settled()) return
       const item = pickItem(e.clientX, e.clientY)
-      if (item === 'lantern') {
-        if (selectedItem) selectItem(null)
-        lampOn = !lampOn
-        sfx.lamp(lampOn)
-        return
-      }
       if (item) {
-        selectItem(item === selectedItem ? null : item)
+        markFound(item)
+        if (item === 'lantern') {
+          lampOn = !lampOn
+          sfx.lamp(lampOn)
+        } else if (item === 'birdie') flickBirdie()
+        else if (item === 'bonsai') {
+          if (waterT < 0 && waterLevel < 3) waterLevel++
+          waterBonsai()
+        } else sfx.select()
         return
       }
-      if (selectedItem) selectItem(null)
       if (advancesFrom(pick(e.clientX, e.clientY))) forward()
     }
     const onMove = (e: PointerEvent) => {
       if (stageRef.current === 2) return
-      if ((e.target as HTMLElement).closest('.desk-card')) {
-        mount.style.cursor = ''
-        return
-      }
       const item = pickItem(e.clientX, e.clientY)
       if (item !== hoveredItem) {
         hoveredItem = item
@@ -413,9 +633,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       mount.style.cursor = item || (settled() && advancesFrom(pick(e.clientX, e.clientY))) ? 'pointer' : ''
     }
     const onKey = (e: KeyboardEvent) => {
-      if (selectedItem && (e.key === 'Escape' || e.key === 'Backspace')) {
-        selectItem(null) // close the card first, then step back on the next press
-      } else if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (e.key === 'Escape' || e.key === 'Backspace') {
         if (stageRef.current > 0 && (e.key === 'Escape' || document.activeElement === document.body)) back()
       } else if (
         (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') &&
@@ -451,7 +669,6 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     const screenQuat = new THREE.Quaternion()
     const screenNormal = new THREE.Vector3()
     const tgt = new THREE.Vector3()
-    const box = new THREE.Box3()
     const dir = new THREE.Vector3()
     let raf = 0
     let desktopMounted = false
@@ -532,28 +749,8 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
         glow.position.copy(screenWorldPos).addScaledVector(screenNormal, 0.25)
       }
 
-      // keep the caption card pinned above (or below) the selected item
-      const card = cardRef.current
-      if (card && selectedItem) {
-        const meshes = itemMeshes.get(selectedItem)
-        if (meshes?.length) {
-          box.makeEmpty()
-          meshes.forEach((m) => box.expandByObject(m))
-          const w = mount.clientWidth
-          const h = mount.clientHeight
-          // the firefly hovers just above the object (or just below it if there is no room above)
-          const top = tmp.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(camera)
-          const bot = tgt.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2).project(camera)
-          const px = (top.x * 0.5 + 0.5) * w
-          const topY = (-top.y * 0.5 + 0.5) * h
-          const botY = (-bot.y * 0.5 + 0.5) * h
-          const cw = card.offsetWidth
-          const ch = card.offsetHeight
-          card.style.left = `${Math.min(w - cw - 8, Math.max(8, px - cw / 2))}px`
-          card.style.top = `${topY - ch - 2 > 56 ? topY - ch - 2 : Math.min(h - ch - 8, botY + 6)}px`
-          card.style.opacity = '1'
-        }
-      }
+      tickBirdie(dt)
+      tickBonsai(dt)
 
       // Boot the desktop once we reach the desk, so the screen is alive when you look at it.
       if (!desktopMounted && cur > 0.9) {
@@ -603,49 +800,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
 
   return (
     <>
-      <div ref={mountRef} className="world">
-        {cardId && DESK_ITEMS[cardId] && (
-          <div
-            className="desk-card"
-            ref={cardRef}
-            key={cardId}
-            role="button"
-            tabIndex={0}
-            aria-label={`${DESK_ITEMS[cardId].title} (click to close)`}
-            onClick={() => closeCardRef.current()}
-          >
-            <svg className="desk-firefly" viewBox="0 0 80 72" aria-hidden="true">
-              <defs>
-                <radialGradient id="ff-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0" stopColor="#fff6b0" stopOpacity="0.95" />
-                  <stop offset="0.35" stopColor="#ffd45a" stopOpacity="0.5" />
-                  <stop offset="1" stopColor="#ffb02e" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <circle className="ff-halo" cx="40" cy="46" r="30" fill="url(#ff-glow)" />
-              <g className="ff-wings">
-                <ellipse className="ff-wing l" cx="29" cy="25" rx="5.5" ry="13" transform="rotate(-24 29 25)" />
-                <ellipse className="ff-wing r" cx="51" cy="25" rx="5.5" ry="13" transform="rotate(24 51 25)" />
-              </g>
-              <path d="M37 17 Q33 8 29 6 M43 17 Q47 8 51 6" stroke="#2a2418" strokeWidth="1" fill="none" strokeLinecap="round" />
-              <ellipse cx="40" cy="20" rx="4.2" ry="3.8" fill="#2a2418" />
-              <ellipse cx="40" cy="30" rx="6" ry="8" fill="#3a3122" />
-              <ellipse cx="40" cy="47" rx="7.5" ry="12" fill="#ffe27a" />
-              <ellipse cx="40" cy="49" rx="4.4" ry="7.5" fill="#fffbe0" />
-            </svg>
-            <div className="desk-firefly-text">
-              {DESK_ITEMS[cardId].kicker && <div className="desk-card-kicker">{DESK_ITEMS[cardId].kicker}</div>}
-              <h3>{DESK_ITEMS[cardId].title}</h3>
-              {DESK_ITEMS[cardId].body && <p>{DESK_ITEMS[cardId].body}</p>}
-              {DESK_ITEMS[cardId].link && (
-                <a href={DESK_ITEMS[cardId].link!.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                  {DESK_ITEMS[cardId].link!.label}
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      <div ref={mountRef} className="world" />
       {mountDesktop &&
         createPortal(
           // Shut Down steps back one level (to the desk) instead of all the way out.

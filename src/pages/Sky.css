@@ -78,7 +78,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sky-title, .star-link { animation: none; }
 }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .sky-hint { white-space: normal; text-align: center; width: calc(100% - 150px); }
 }
 
@@ -112,7 +112,7 @@
 }
 .sky[data-stage="1"] .stage-hint[data-for="1"],
 .sky[data-stage="2"] .stage-hint[data-for="2"] { display: block; }
-@media (max-width: 560px) { .stage-hint { white-space: normal; width: calc(100% - 150px); } }
+@media (max-width: 760px) { .stage-hint { white-space: normal; width: calc(100% - 150px); } }
 
 /* sound on/off, bottom-right; hidden once you are inside the computer (it has its own) */
 .mute-btn {
@@ -150,3 +150,24 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(160, 185, 255, 0); }
   50% { box-shadow: 0 0 0 7px rgba(160, 185, 255, 0.16); }
 }
+
+/* how many of the clickable / hidden things have been found */
+.found-counter {
+  position: absolute; top: 1.25rem; right: 1.4rem; z-index: 6; display: flex; align-items: baseline; gap: 0.4rem;
+  padding: 0.38rem 0.8rem 0.4rem; border-radius: 999px; cursor: default; user-select: none;
+  font-size: 0.8rem; letter-spacing: 0.08em; color: rgba(200, 212, 255, 0.7);
+  background: rgba(10, 13, 30, 0.55); border: 1px solid rgba(160, 185, 255, 0.24); backdrop-filter: blur(4px);
+  opacity: 0; transition: opacity 0.8s ease 0.4s, border-color 0.4s, color 0.4s;
+}
+.found-counter[data-ready] { opacity: 1; }
+.found-counter b { font-weight: 600; color: #fff; min-width: 1ch; text-align: right; }
+.found-total { opacity: 0.6; }
+.found-star { color: #ffd98a; display: inline-block; font-size: 0.75rem; }
+.found-star[data-pop] { animation: found-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes found-pop {
+  0% { transform: scale(1); text-shadow: none; }
+  30% { transform: scale(2.1) rotate(40deg); text-shadow: 0 0 12px rgba(255, 215, 120, 0.95); }
+  100% { transform: scale(1) rotate(0); }
+}
+.found-counter[data-complete] { color: #ffe9b0; border-color: rgba(255, 214, 120, 0.7); box-shadow: 0 0 16px rgba(255, 200, 90, 0.28); }
+.sky[data-landed] .found-counter { display: none; }

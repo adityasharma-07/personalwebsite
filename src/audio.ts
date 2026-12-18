@@ -309,6 +309,42 @@ export const sfx = {
     bell(1175, 0.03, 0.5, 0.02)
   },
   deselect: () => tone(440, 0, 0.09, 'triangle', 0.03),
+  /** a new thing found: a tiny rising twinkle */
+  found: () => {
+    bell(1568, 0, 0.5, 0.03)
+    bell(2093, 0.08, 0.6, 0.026)
+  },
+  /** everything found: a little fanfare of chimes */
+  complete: () => {
+    ;[1046.5, 1318.51, 1568, 2093, 2637].forEach((f, i) => bell(f, i * 0.11, 1.1, 0.04))
+    bell(523.25, 0, 1.6, 0.03)
+  },
+  /** the birdie flicks up off the desk */
+  flick: () => {
+    sweep(500, 3200, 0.35, 0.05, 1.1)
+    glide(700, 1500, 0.25, 0.012)
+  },
+  /** the birdie lands */
+  tap: () => {
+    tone(210, 0, 0.07, 'triangle', 0.045)
+    tone(1400, 0, 0.03, 'sine', 0.012)
+  },
+  /** pouring water: a soft hiss with a few drips */
+  water: () => {
+    sweep(2200, 4200, 1.3, 0.035, 0.8)
+    for (let i = 0; i < 7; i++) glide(1500 + Math.random() * 900, 700 + Math.random() * 400, 0.12, 0.012, 0.4 + i * 0.14 + Math.random() * 0.08)
+  },
+  /** the bonsai grows a little */
+  grow: () => {
+    bell(587.33, 0, 0.7, 0.03)
+    bell(880, 0.1, 0.8, 0.026)
+    glide(300, 600, 0.4, 0.01)
+  },
+  /** the bonsai blossoms: a shimmering run of chimes */
+  bloom: () => {
+    ;[1318.51, 1568, 1760, 2093, 2349.32, 2637, 3136].forEach((f, i) => bell(f, i * 0.07, 0.9, 0.026))
+    sweep(1200, 6000, 0.9, 0.025, 1.5)
+  },
   /** a faint sparkle-streak for a shooting star */
   meteor: () => glide(3200, 1100, 0.55, 0.006),
 }
