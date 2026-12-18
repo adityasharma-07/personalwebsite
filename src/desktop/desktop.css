@@ -3,6 +3,7 @@
   position: fixed; inset: 0; background: #000;
   display: flex; align-items: center; justify-content: center;
 }
+.dt-stage.embedded { position: relative; inset: auto; width: 800px; height: 600px; }
 .dt-frame { position: relative; overflow: hidden; }
 .dt {
   position: absolute; left: 0; top: 0; width: 800px; height: 600px;

@@ -25,7 +25,7 @@ function useClock() {
  * A self-contained retro desktop at a fixed 800x600 that scales to fit its container.
  * `onExit` is called when the visitor chooses Shut Down (defaults to going back to the sky).
  */
-export default function Desktop({ onExit }: { onExit?: () => void }) {
+export default function Desktop({ onExit, embedded = false }: { onExit?: () => void; embedded?: boolean }) {
   const [booted, setBooted] = useState(false)
   const [state, dispatch] = useReducer(reducer, initialState)
   const [scale, setScale] = useState(1)
@@ -48,6 +48,21 @@ export default function Desktop({ onExit }: { onExit?: () => void }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // When mapped onto a 3D screen, CSS scale is decided by the camera. Measure how many
+  // screen pixels one desktop pixel covers so dragging and painting stay accurate.
+  const dtRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!embedded) return
+    let raf = 0
+    const measure = () => {
+      const r = dtRef.current?.getBoundingClientRect()
+      if (r && r.width > 0) scaleRef.current = r.width / DESK.W
+      raf = requestAnimationFrame(measure)
+    }
+    raf = requestAnimationFrame(measure)
+    return () => cancelAnimationFrame(raf)
+  }, [embedded])
 
   // Browsers only allow audio after a gesture, so unlock on the first one.
   useEffect(() => {
@@ -78,10 +93,11 @@ export default function Desktop({ onExit }: { onExit?: () => void }) {
   const exit = () => (onExit ? onExit() : window.location.assign('/'))
 
   return (
-    <div className="dt-stage" ref={stageRef}>
+    <div className={`dt-stage ${embedded ? 'embedded' : ''}`} ref={stageRef}>
       <div className="dt-frame" style={{ width: DESK.W * scale, height: DESK.H * scale }}>
         <div
           className="dt"
+          ref={dtRef}
           style={{ transform: `scale(${scale})` }}
           onPointerDownCapture={(e) => {
             if (!(e.target as HTMLElement).closest('.start-menu, .start-btn')) setStartOpen(false)

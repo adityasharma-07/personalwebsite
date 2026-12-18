@@ -1,0 +1,6 @@
+.world { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+/* the live desktop (DOM) sits underneath; the WebGL canvas above has a transparent hole over the screen */
+.world-css, .world-gl { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-css { z-index: 1; pointer-events: none; }
+.world-gl { z-index: 2; pointer-events: none; }
+.screen-el { width: 800px; height: 600px; background: #05070d; pointer-events: none; }

@@ -61,9 +61,15 @@ function makeGlowSprite() {
 export default function Starfield({
   links,
   hoveredRef,
+  interactiveRef,
+  ignoreRef,
 }: {
   links: StarLink[]
   hoveredRef: React.MutableRefObject<string | null>
+  /** false while the camera is flying in, so the constellation stays out of the way */
+  interactiveRef?: React.MutableRefObject<boolean>
+  /** return true to skip a press (e.g. it landed on the 3D island) */
+  ignoreRef?: React.MutableRefObject<(e: PointerEvent) => boolean>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -160,6 +166,8 @@ export default function Starfield({
     }
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('a, button')) return
+      if (interactiveRef && !interactiveRef.current) return
+      if (ignoreRef?.current(e)) return
       release()
       held = spawnBurst(e.clientX, e.clientY, performance.now())
     }
@@ -276,7 +284,7 @@ export default function Starfield({
       window.removeEventListener('pointercancel', release)
       window.removeEventListener('blur', release)
     }
-  }, [links, hoveredRef])
+  }, [links, hoveredRef, interactiveRef, ignoreRef])
 
   return <canvas ref={canvasRef} className="starfield" />
 }
