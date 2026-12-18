@@ -11,12 +11,33 @@ import './Sky.css'
 const World = lazy(() => import('../scene/World'))
 
 // The "bright stars" a recruiter can click. Positions are viewport fractions.
-const LINKS: StarLink[] = [
-  { id: 'github', label: 'GitHub', href: profile.links[0].href, x: 0.2, y: 0.3, external: true },
-  { id: 'linkedin', label: 'LinkedIn', href: profile.links[1].href, x: 0.79, y: 0.24, external: true },
-  { id: 'resume', label: 'Resume', href: '/resume', x: 0.72, y: 0.7 },
-  { id: 'email', label: 'Email', href: `mailto:${profile.email}`, x: 0.27, y: 0.72 },
+const RESUME_PDF = '/Aditya_Sharma_Resume.pdf'
+const hrefs = {
+  github: profile.links[0].href,
+  linkedin: profile.links[1].href,
+  email: `mailto:${profile.email}`,
+}
+// wide screens: stars scattered around the island
+const LINKS_WIDE: StarLink[] = [
+  { id: 'github', label: 'GitHub', href: hrefs.github, x: 0.2, y: 0.3, external: true },
+  { id: 'linkedin', label: 'LinkedIn', href: hrefs.linkedin, x: 0.79, y: 0.24, external: true },
+  { id: 'resume', label: 'Resume', href: RESUME_PDF, x: 0.72, y: 0.7, external: true },
+  { id: 'email', label: 'Email', href: hrefs.email, x: 0.27, y: 0.72 },
 ]
+// tall screens (phones): the island fills the middle, so the stars sit in two rows below it
+const LINKS_TALL: StarLink[] = [
+  { id: 'github', label: 'GitHub', href: hrefs.github, x: 0.22, y: 0.67, external: true },
+  { id: 'linkedin', label: 'LinkedIn', href: hrefs.linkedin, x: 0.78, y: 0.67, external: true },
+  { id: 'email', label: 'Email', href: hrefs.email, x: 0.3, y: 0.78 },
+  { id: 'resume', label: 'Resume', href: RESUME_PDF, x: 0.7, y: 0.78, external: true },
+]
+
+const tallQuery = window.matchMedia('(max-aspect-ratio: 4/5)')
+const subscribeTall = (fn: () => void) => {
+  tallQuery.addEventListener('change', fn)
+  return () => tallQuery.removeEventListener('change', fn)
+}
+const getTall = () => tallQuery.matches
 
 export default function Sky() {
   const hoveredRef = useRef<string | null>(null)
@@ -25,6 +46,7 @@ export default function Sky() {
   const ignoreRef = useRef<(e: PointerEvent) => boolean>(() => false)
   const apiRef = useRef<WorldApi>({ back: () => {}, forward: () => {} })
   const muted = useSyncExternalStore(subscribeMute, getMuted)
+  const LINKS = useSyncExternalStore(subscribeTall, getTall) ? LINKS_TALL : LINKS_WIDE
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
@@ -76,11 +98,11 @@ export default function Sky() {
         ))}
 
         <p className="sky-hint">scroll or click the island to fly to the desk &nbsp;·&nbsp; press and hold the sky</p>
-        <a className="sky-skip" href="/resume">Skip to plain resume →</a>
       </div>
 
       <button
         className="mute-btn"
+        data-muted={muted || undefined}
         onClick={() => {
           unlock()
           setMuted(!muted)

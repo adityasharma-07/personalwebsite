@@ -14,7 +14,7 @@
 .starfield { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .sky-title {
-  position: absolute; left: 50%; top: 46%;
+  position: absolute; left: 50%; top: 46%; width: max-content; max-width: 94vw;
   transform: translate(-50%, -50%);
   text-align: center; pointer-events: none;
   animation: sky-in 2.2s ease-out both;
@@ -69,11 +69,6 @@
   opacity: 0; animation: sky-hint 9s 1.6s ease-in-out both;
 }
 
-.sky-skip {
-  position: absolute; top: 1.4rem; right: 1.6rem;
-  font-size: 0.8rem; letter-spacing: 0.12em; color: rgba(210, 220, 255, 0.55);
-}
-.sky-skip:hover { color: #fff; text-decoration: none; }
 
 @keyframes sky-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sky-hint {
@@ -84,7 +79,7 @@
   .sky-title, .star-link { animation: none; }
 }
 @media (max-width: 560px) {
-  .sky-hint { white-space: normal; text-align: center; width: 80%; }
+  .sky-hint { white-space: normal; text-align: center; width: calc(100% - 150px); }
 }
 
 /* ---- 3D scene integration ---- */
@@ -117,7 +112,7 @@
 }
 .sky[data-stage="1"] .stage-hint[data-for="1"],
 .sky[data-stage="2"] .stage-hint[data-for="2"] { display: block; }
-@media (max-width: 560px) { .stage-hint { white-space: normal; width: 80%; } }
+@media (max-width: 560px) { .stage-hint { white-space: normal; width: calc(100% - 150px); } }
 
 /* sound on/off, bottom-right; hidden once you are inside the computer (it has its own) */
 .mute-btn {
@@ -148,3 +143,10 @@
 }
 @keyframes loading-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes loading-drift { 0%, 100% { transform: translate(-14px, 4px); } 50% { transform: translate(14px, -6px); } }
+
+/* sound starts off: a slow pulse invites the first click */
+.mute-btn[data-muted] { animation: mute-pulse 2.6s ease-in-out infinite; }
+@keyframes mute-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(160, 185, 255, 0); }
+  50% { box-shadow: 0 0 0 7px rgba(160, 185, 255, 0.16); }
+}

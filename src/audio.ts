@@ -26,13 +26,8 @@ const pullData: Promise<ArrayBuffer | null> = fetch('/sounds/pull-star.m4a')
   .then((r) => (r.ok ? r.arrayBuffer() : null))
   .catch(() => null)
 let stageLevel = STAGE_LEVEL[0]
-let muted = (() => {
-  try {
-    return localStorage.getItem('sound-muted') === '1'
-  } catch {
-    return false
-  }
-})()
+// Sound starts off on every visit; the visitor can switch it on with the speaker button.
+let muted = true
 const listeners = new Set<() => void>()
 
 export function unlock() {
@@ -73,11 +68,6 @@ export const subscribeMute = (fn: () => void) => {
 export const getMuted = () => muted
 export function setMuted(m: boolean) {
   muted = m
-  try {
-    localStorage.setItem('sound-muted', m ? '1' : '0')
-  } catch {
-    /* private mode: fine */
-  }
   if (ctx && master) master.gain.setTargetAtTime(m ? 0 : MASTER, ctx.currentTime, 0.25) // gentle fade when muting
   listeners.forEach((f) => f())
 }
