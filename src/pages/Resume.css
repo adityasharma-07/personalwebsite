@@ -1,0 +1,56 @@
+.resume .nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.9rem 1.5rem;
+  background: rgba(14, 17, 22, 0.85); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.resume .nav .brand { font-weight: 700; color: var(--text); letter-spacing: 0.05em; }
+.resume .nav div a { margin-left: 1.25rem; color: var(--muted); font-size: 0.9rem; }
+.resume .nav div a:hover { color: var(--text); text-decoration: none; }
+
+.resume main { max-width: 760px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+.resume .hero { padding: 6rem 0 3rem; }
+.resume .eyebrow { color: var(--accent); font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0; }
+.resume h1 { font-size: clamp(2.6rem, 8vw, 4rem); line-height: 1.1; margin: 0.4rem 0 1rem; }
+.resume .tagline { font-size: 1.2rem; color: var(--muted); max-width: 34rem; margin: 0 0 1.75rem; }
+.resume .hero-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+.resume .btn {
+  padding: 0.55rem 1.1rem; border-radius: 8px; font-weight: 600; font-size: 0.95rem;
+  background: var(--accent); color: #0b1017;
+}
+.resume .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.resume .btn:hover { text-decoration: none; filter: brightness(1.1); }
+
+.resume section { padding-top: 2.5rem; }
+.resume h2 {
+  font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);
+}
+
+.resume .entry {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.25rem 1.4rem; margin-bottom: 1rem;
+}
+.resume .entry header { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.resume .entry h3 { margin: 0; font-size: 1.1rem; }
+.resume .org { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.resume .dates { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.resume .entry ul { margin: 0.9rem 0 0; padding-left: 1.1rem; }
+.resume .entry li { margin-bottom: 0.45rem; color: #c9d0db; font-size: 0.95rem; }
+.resume .entry-links { margin: 0.8rem 0 0; display: flex; gap: 1rem; font-size: 0.9rem; }
+
+.resume .skills { display: grid; gap: 1rem; }
+.resume .skills h3 { margin: 0 0 0.35rem; font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+.resume .skills p { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.resume .chip {
+  padding: 0.2rem 0.65rem; border: 1px solid var(--border); border-radius: 999px;
+  font-size: 0.85rem; background: var(--panel);
+}
+
+.resume footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 0 3rem; border-top: 1px solid var(--border); }
+
+@media (max-width: 560px) {
+  .resume .nav div a:not(:last-child):nth-child(n+3) { display: none; }
+  .resume .hero { padding-top: 3.5rem; }
+}
