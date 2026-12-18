@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import Starfield, { type StarLink } from '../components/Starfield'
+import LinkIcon from '../components/LinkIcon'
 import { profile } from '../resume'
 import './Sky.css'
 
@@ -36,11 +37,12 @@ export default function Sky() {
           onBlur={() => (hoveredRef.current = null)}
           aria-label={l.label}
         >
+          <LinkIcon id={l.id} />
           <span>{l.label}</span>
         </a>
       ))}
 
-      <p className="sky-hint">press and hold anywhere &nbsp;·&nbsp; the brighter dots are links</p>
+      <p className="sky-hint">press and hold anywhere &nbsp;·&nbsp; the glowing icons are links</p>
       <a className="sky-skip" href="/resume">Skip to plain resume →</a>
     </div>
   )

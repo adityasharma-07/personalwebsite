@@ -19,6 +19,10 @@ const GROW_MS = 520 // time for a line to shoot from its star to the cursor
 const STAGGER_MS = 220 // random start offset between lines
 const MIN_SHOW_MS = 250 // a quick tap still shows the lines for at least this long
 const FADE_MS = 900 // fade-out time after you let go
+// Keep the constellation a quiet background detail, not the main attraction
+const LINE_ALPHA_FAR = 0.05 // line opacity at the star end
+const LINE_ALPHA_NEAR = 0.3 // line opacity at the cursor end
+const GLOW_STRENGTH = 0.4 // multiplier for glows tied to the lines
 // ----------------------------------------------------------------------------
 
 type Star = {
@@ -200,8 +204,8 @@ export default function Starfield({
           const hx = l.x + (b.cx - l.x) * p
           const hy = l.y + (b.cy - l.y) * p
           const g = ctx.createLinearGradient(l.x, l.y, hx, hy)
-          g.addColorStop(0, `rgba(255,255,255,${0.18 * fade})`)
-          g.addColorStop(1, `rgba(255,255,255,${0.75 * fade})`)
+          g.addColorStop(0, `rgba(210,220,255,${LINE_ALPHA_FAR * fade})`)
+          g.addColorStop(1, `rgba(210,220,255,${LINE_ALPHA_NEAR * fade})`)
           ctx.strokeStyle = g
           ctx.lineWidth = 1
           ctx.beginPath()
@@ -211,7 +215,7 @@ export default function Starfield({
           if (l.star >= 0) lit.set(l.star, Math.max(lit.get(l.star) ?? 0, fade * p))
           else {
             // link stars flare while a line is attached
-            ctx.globalAlpha = 0.5 * fade * p
+            ctx.globalAlpha = 0.5 * GLOW_STRENGTH * fade * p
             ctx.drawImage(glow, l.x - 34, l.y - 34, 68, 68)
             ctx.globalAlpha = 1
           }
@@ -220,8 +224,8 @@ export default function Starfield({
         const meet = Math.min(1, arrived / Math.max(1, all.length))
         if (meet > 0) {
           const pulse = 1 + 0.1 * Math.sin(age / 140)
-          ctx.globalAlpha = Math.min(1, 0.7 * fade * meet)
-          const size = (14 + 16 * meet) * pulse
+          ctx.globalAlpha = Math.min(1, 0.7 * GLOW_STRENGTH * fade * meet)
+          const size = (8 + 8 * meet) * pulse
           ctx.drawImage(glow, b.cx - size, b.cy - size, size * 2, size * 2)
           ctx.globalAlpha = 1
         }
@@ -233,14 +237,14 @@ export default function Starfield({
         const p = starPos(s, t)
         const tw = reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(t * s.speed + s.phase)
         const boost = lit.get(i) ?? 0
-        const alpha = Math.min(1, s.base * tw + boost * 0.6)
+        const alpha = Math.min(1, s.base * tw + boost * 0.6 * GLOW_STRENGTH)
         ctx.fillStyle = `rgba(${s.tint},${alpha})`
         ctx.beginPath()
-        ctx.arc(p.x, p.y, s.r + boost * 0.9, 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, s.r + boost * 0.9 * GLOW_STRENGTH, 0, Math.PI * 2)
         ctx.fill()
         if (s.r > 1.1 || boost > 0.05) {
-          const gs = (s.r + boost * 1.6) * 7
-          ctx.globalAlpha = alpha * (0.2 + boost * 0.35)
+          const gs = (s.r + boost * 1.6 * GLOW_STRENGTH) * 7
+          ctx.globalAlpha = alpha * (0.2 + boost * 0.35 * GLOW_STRENGTH)
           ctx.drawImage(glow, p.x - gs, p.y - gs, gs * 2, gs * 2)
           ctx.globalAlpha = 1
         }
@@ -252,14 +256,11 @@ export default function Starfield({
         const y = l.y * h
         const hovered = hoveredRef.current === l.id
         const pulse = reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(t * 1.6 + l.x * 10)
-        const gs = hovered ? 30 : 18 * pulse
-        ctx.globalAlpha = hovered ? 1 : 0.55 * pulse
+        // soft halo behind the logo (the logo itself is a DOM icon, see Sky.tsx)
+        const gs = hovered ? 40 : 30 * pulse
+        ctx.globalAlpha = hovered ? 0.85 : 0.4 * pulse
         ctx.drawImage(glow, x - gs, y - gs, gs * 2, gs * 2)
         ctx.globalAlpha = 1
-        ctx.fillStyle = '#fff'
-        ctx.beginPath()
-        ctx.arc(x, y, hovered ? 2.8 : 2, 0, Math.PI * 2)
-        ctx.fill()
       }
 
       raf = requestAnimationFrame(frame)

@@ -35,6 +35,22 @@
   border-radius: 50%; cursor: pointer; outline: none;
   animation: sky-in 2.5s 0.6s ease-out both;
 }
+/* the logo itself: white and glowing, like a star */
+.star-link svg {
+  position: absolute; left: 50%; top: 50%;
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  color: #fff; opacity: 0.88; pointer-events: none;
+  filter: drop-shadow(0 0 3px rgba(200, 215, 255, 0.95)) drop-shadow(0 0 10px rgba(160, 185, 255, 0.55));
+  animation: star-glow 4s ease-in-out infinite;
+  transition: transform 0.25s, opacity 0.25s;
+}
+.star-link:nth-of-type(2) svg { animation-delay: -1s; }
+.star-link:nth-of-type(3) svg { animation-delay: -2s; }
+.star-link:nth-of-type(4) svg { animation-delay: -3s; }
+.star-link:hover svg,
+.star-link:focus-visible svg { transform: scale(1.18); opacity: 1; }
+@keyframes star-glow { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+
 .star-link span {
   position: absolute; left: 50%; top: 100%;
   transform: translate(-50%, -4px);
