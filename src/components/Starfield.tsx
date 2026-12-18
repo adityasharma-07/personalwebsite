@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { sfx, unlock } from '../audio'
 
 export type StarLink = {
   id: string
@@ -161,7 +162,9 @@ export default function Starfield({
     }
 
     const release = () => {
-      if (held) held.releasedAt = performance.now()
+      if (held) {
+        held.releasedAt = performance.now()
+      }
       held = null
     }
     const onDown = (e: PointerEvent) => {
@@ -170,11 +173,17 @@ export default function Starfield({
       if (ignoreRef?.current(e)) return
       release()
       held = spawnBurst(e.clientX, e.clientY, performance.now())
+      unlock()
+      sfx.pull()
     }
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('pointerup', release)
     window.addEventListener('pointercancel', release)
     window.addEventListener('blur', release)
+
+    // --- shooting stars ---
+    let meteor: { x: number; y: number; vx: number; vy: number; t0: number; life: number } | null = null
+    let nextMeteorAt = 0
 
     // --- render loop ---
     let raf = 0
@@ -258,6 +267,53 @@ export default function Starfield({
         }
       }
 
+      // an occasional shooting star
+      if (!reduceMotion) {
+        if (nextMeteorAt === 0) nextMeteorAt = now + 3500
+        if (!meteor && now > nextMeteorAt) {
+          const dirX = Math.random() < 0.5 ? 1 : -1
+          const ang = (14 + Math.random() * 22) * (Math.PI / 180)
+          const speed = 650 + Math.random() * 350
+          meteor = {
+            x: w * (dirX > 0 ? Math.random() * 0.55 : 0.45 + Math.random() * 0.55),
+            y: h * (0.04 + Math.random() * 0.5),
+            vx: Math.cos(ang) * speed * dirX,
+            vy: Math.sin(ang) * speed,
+            t0: now,
+            life: 700 + Math.random() * 500,
+          }
+          sfx.meteor()
+        }
+        if (meteor) {
+          const age = now - meteor.t0
+          if (age > meteor.life) {
+            meteor = null
+            nextMeteorAt = now + 7000 + Math.random() * 10000
+          } else {
+            const k = age / meteor.life
+            const env = Math.sin(Math.PI * k) // fade in and out
+            const hx = meteor.x + (meteor.vx * age) / 1000
+            const hy = meteor.y + (meteor.vy * age) / 1000
+            const tail = 0.16 // seconds of trail
+            const tx = hx - meteor.vx * tail
+            const ty = hy - meteor.vy * tail
+            const g = ctx.createLinearGradient(tx, ty, hx, hy)
+            g.addColorStop(0, 'rgba(210,222,255,0)')
+            g.addColorStop(1, `rgba(235,242,255,${0.85 * env})`)
+            ctx.strokeStyle = g
+            ctx.lineWidth = 1.4
+            ctx.lineCap = 'round'
+            ctx.beginPath()
+            ctx.moveTo(tx, ty)
+            ctx.lineTo(hx, hy)
+            ctx.stroke()
+            ctx.globalAlpha = 0.7 * env
+            ctx.drawImage(glow, hx - 9, hy - 9, 18, 18)
+            ctx.globalAlpha = 1
+          }
+        }
+      }
+
       // link stars: bigger, brighter, gently pulsing
       for (const l of links) {
         const x = l.x * w
@@ -265,7 +321,7 @@ export default function Starfield({
         const hovered = hoveredRef.current === l.id
         const pulse = reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(t * 1.6 + l.x * 10)
         // soft halo behind the logo (the logo itself is a DOM icon, see Sky.tsx)
-        const gs = hovered ? 40 : 30 * pulse
+        const gs = hovered ? 60 : 44 * pulse
         ctx.globalAlpha = hovered ? 0.85 : 0.4 * pulse
         ctx.drawImage(glow, x - gs, y - gs, gs * 2, gs * 2)
         ctx.globalAlpha = 1

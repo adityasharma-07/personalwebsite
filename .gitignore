@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Contains photos of friends: decide before publishing (see docs)
+public/models/photos.glb

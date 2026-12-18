@@ -30,7 +30,7 @@
 
 /* clickable bright stars: an invisible hit area over the canvas glow */
 .star-link {
-  position: absolute; width: 56px; height: 56px;
+  position: absolute; width: 80px; height: 80px;
   transform: translate(-50%, -50%);
   border-radius: 50%; cursor: pointer; outline: none;
   animation: sky-in 2.5s 0.6s ease-out both;
@@ -38,9 +38,9 @@
 /* the logo itself: white and glowing, like a star */
 .star-link svg {
   position: absolute; left: 50%; top: 50%;
-  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  width: 36px; height: 36px; margin: -18px 0 0 -18px;
   color: #fff; opacity: 0.88; pointer-events: none;
-  filter: drop-shadow(0 0 3px rgba(200, 215, 255, 0.95)) drop-shadow(0 0 10px rgba(160, 185, 255, 0.55));
+  filter: drop-shadow(0 0 4px rgba(200, 215, 255, 0.95)) drop-shadow(0 0 14px rgba(160, 185, 255, 0.55));
   animation: star-glow 4s ease-in-out infinite;
   transition: transform 0.25s, opacity 0.25s;
 }
@@ -54,7 +54,7 @@
 .star-link span {
   position: absolute; left: 50%; top: 100%;
   transform: translate(-50%, -4px);
-  white-space: nowrap; font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase;
+  white-space: nowrap; font-size: 0.9rem; letter-spacing: 0.22em; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.95); text-shadow: 0 0 12px rgba(160, 180, 255, 0.8);
   opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none;
 }
@@ -109,13 +109,42 @@
   backdrop-filter: blur(6px); transition: background 0.2s, color 0.2s;
 }
 .stage-back:hover { background: rgba(30, 36, 80, 0.7); color: #fff; }
-.sky:is([data-stage="1"], [data-stage="2"], [data-stage="3"]) .stage-back { display: block; }
+.sky:is([data-stage="1"], [data-stage="2"]) .stage-back { display: block; }
 .stage-hint {
   position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); margin: 0; display: none;
   font-size: 0.8rem; letter-spacing: 0.14em; color: rgba(210, 220, 255, 0.7); white-space: nowrap; text-align: center;
   text-shadow: 0 0 10px #000; animation: sky-hint 9s 1.2s ease-in-out both;
 }
 .sky[data-stage="1"] .stage-hint[data-for="1"],
-.sky[data-stage="2"] .stage-hint[data-for="2"],
-.sky[data-stage="3"] .stage-hint[data-for="3"] { display: block; }
+.sky[data-stage="2"] .stage-hint[data-for="2"] { display: block; }
 @media (max-width: 560px) { .stage-hint { white-space: normal; width: 80%; } }
+
+/* sound on/off, bottom-right; hidden once you are inside the computer (it has its own) */
+.mute-btn {
+  position: absolute; right: 22px; bottom: 20px; z-index: 6; width: 38px; height: 38px;
+  display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  color: rgba(200, 212, 255, 0.75); background: rgba(10, 13, 30, 0.55);
+  border: 1px solid rgba(160, 185, 255, 0.28); backdrop-filter: blur(4px);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.mute-btn:hover { color: #fff; border-color: rgba(190, 205, 255, 0.6); background: rgba(24, 30, 64, 0.7); }
+.sky[data-landed] .mute-btn { display: none; }
+
+/* shown while the 3D island downloads; fades away once it is ready */
+.loading-screen {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+}
+.loading-screen[data-done] { opacity: 0; visibility: hidden; }
+.loading-screen p {
+  margin: 0; font-family: 'Nunito Variable', Nunito, system-ui, sans-serif; font-size: 0.95rem;
+  letter-spacing: 0.08em; color: rgba(255, 238, 190, 0.75);
+}
+.loading-firefly {
+  width: 10px; height: 10px; border-radius: 50%; background: #ffe27a;
+  box-shadow: 0 0 10px 3px rgba(255, 215, 100, 0.85), 0 0 36px 12px rgba(255, 190, 60, 0.35);
+  animation: loading-glow 1.8s ease-in-out infinite, loading-drift 4.2s ease-in-out infinite;
+}
+@keyframes loading-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes loading-drift { 0%, 100% { transform: translate(-14px, 4px); } 50% { transform: translate(14px, -6px); } }
