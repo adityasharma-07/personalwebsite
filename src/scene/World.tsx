@@ -263,9 +263,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       openRef.current = id
       setTip({ id, again, n: ++tipCount })
       if (again) sfx.ipoint() // a first find already chimes from markFound
-      const words = DESK_ITEMS[id]?.body ?? PLACEHOLDER
-      const stay = DESK_ITEMS[id]?.goto ? 12000 : Math.min(12000, 4000 + words.length * 45)
-      tipTimer = window.setTimeout(hideCard, stay)
+      tipTimer = window.setTimeout(hideCard, 5000)
     }
     // the card waits while the pointer is on it
     holdCardRef.current = (hold) => {
