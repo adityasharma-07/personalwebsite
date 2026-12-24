@@ -122,7 +122,7 @@ export const APPS: AppDef[] = [
     label: 'Skills',
     title: 'Technical Skills',
     w: 470,
-    h: 330,
+    h: 398,
     body: () => (
       <div className="doc sunken">
         {skills.map((s) => (

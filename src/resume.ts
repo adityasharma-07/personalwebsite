@@ -36,10 +36,10 @@ export const experience: Entry[] = [
     place: 'Glen Allen, VA',
     dates: 'Jun 2026 – Nov 2026',
     bullets: [
-      'Built Ask Sentient, an LLM assistant that answers questions about live factory data by calling backend query functions through the Gemini API (or local Ollama), now running for 2 clients on their own API keys.',
+      'Built Ask Sentient, an LLM assistant that answers factory data questions by calling 14 read-only query functions (Gemini or local Ollama via config), tested on a fixed question set and live for 2 clients on their own API keys.',
+      'Cut release time from 2+ hours to 10 minutes with an Azure Pipelines CI/CD pipeline that packages every push to main and deploys it through QA, staging, and approval-gated production for 3 enterprise clients’ apps.',
       'Rebuilt a 6-year-old semiconductor yield/defect dashboard in React, TypeScript, and C#/.NET 8 that 5 engineers now use every week, iterating on customer feedback through Agile sprints.',
       'Ported 4 of a consultant’s Python model prototypes into process quality dashboards with FastAPI backends and React frontends, and confirmed each returned the same results as its prototype.',
-      'Cut release time from 2+ hours to 10 minutes with an Azure Pipelines CI/CD pipeline that packages every push to main and deploys it through QA, staging, and approval-gated production for 3 enterprise clients’ apps.',
     ],
   },
 ]
@@ -50,12 +50,11 @@ export const projects: Entry[] = [
     org: 'Photo-Verified Daily Planner',
     dates: 'Nov 2026 – Present',
     links: [
-      { label: 'GitHub', href: 'https://github.com/adityasharma-07' },
-      { label: 'Live site', href: '#' },
+      { label: 'GitHub', href: 'https://github.com/adityasharma-07/ascent' },
     ],
     bullets: [
-      'Built an MCP server so AI assistants like Claude Code and Cursor can read and reschedule a user’s day through 11 tools, secured with per-user access tokens.',
       'Developed a photo-verified task planner (React, TypeScript, FastAPI, PostgreSQL) with secure session logins and private photo storage, containerized with Docker and deployed on Render and Supabase as a web app (PWA).',
+      'Built an MCP server so AI assistants like Claude Code and Cursor can read and reschedule a user’s day through 11 tools, secured with per-user access tokens.',
     ],
   },
   {
@@ -93,8 +92,9 @@ export const leadership: Entry[] = [
 ]
 
 export const skills: { group: string; items: string[] }[] = [
+  { group: 'Languages', items: ['Python', 'Java', 'C#', 'JavaScript', 'TypeScript', 'SQL', 'C', 'HTML/CSS'] },
   { group: 'AI & Data', items: ['Claude Code', 'LLM tool calling', 'MCP', 'Prompt engineering', 'Ollama', 'Gemini', 'PostgreSQL', 'SciPy'] },
-  { group: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'SQL', 'Java', 'C', 'HTML/CSS', 'C#'] },
   { group: 'Frameworks', items: ['React', 'Vite', 'FastAPI', 'Pydantic', 'SQLAlchemy', 'pytest', '.NET 8', 'Plotly'] },
-  { group: 'Tools & Practices', items: ['Git/GitHub', 'REST/JSON', 'Azure Pipelines', 'GitHub Actions', 'Docker', 'Linux/Unix', 'Agile'] },
+  { group: 'Tools & Practices', items: ['Git/GitHub', 'REST/JSON', 'CI/CD (Azure Pipelines)', 'Docker', 'Linux/Unix', 'Agile'] },
+  { group: 'Office', items: ['Microsoft Office (Word, Excel, PowerPoint)'] },
 ]
