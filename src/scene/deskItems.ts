@@ -20,6 +20,7 @@ export const DESK_ITEMS: Record<string, DeskItem> = {
   ascent: {
     title: 'Floppy disk',
     body: 'Ascent, my AI-powered daily planner. You finish a task by snapping a photo, which has been helping me stay accountable!',
+    goto: { label: 'Find out more about it', app: 'projects', entry: 'Ascent' },
   },
   sentient: {
     title: 'Printout',
