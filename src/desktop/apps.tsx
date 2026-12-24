@@ -17,7 +17,7 @@ export type AppDef = {
 function EntryView({ e }: { e: Entry }) {
   const links = e.links?.filter((l) => l.href !== '#') ?? []
   return (
-    <div className="doc-entry">
+    <div className="doc-entry" data-entry={e.title}>
       <div className="doc-row">
         <b>{e.title}</b>
         <span className="doc-dates">{e.dates}</span>
@@ -48,9 +48,11 @@ const ABOUT = `Hi, I'm Aditya Sharma.
 
 I'm a Computer Science (Machine Learning) student at the University of Maryland, College Park, on a Presidential Scholarship.
 
-I like building AI tools and full-stack apps. Most recently: an LLM assistant that answers questions about live factory data (Sentient), and Ascent, a photo-verified daily planner with an MCP server so AI assistants can plan your day.
+I like building AI tools and full-stack apps, especially ones that work with real data. Most recently that was an LLM assistant for factory data at my Sentient internship, and Ascent, a photo-verified daily planner with an MCP server so AI assistants can plan your day.
 
 On campus I run operations for the UMD ACM chapter and mentor first-years with Data Justice Scholars.
+
+I play competitive badminton, I love hiking, I love music, and I have a soft spot for cool-looking lamps (check the desk).
 
 Tip: double-click the icons on the left to open my resume. There's a game and a paint pad in here too.`
 
@@ -59,8 +61,8 @@ export const APPS: AppDef[] = [
     id: 'about',
     label: 'About Me',
     title: 'About Me - Notepad',
-    w: 440,
-    h: 410,
+    w: 480,
+    h: 428,
     body: () => (
       <div className="notepad">
         <div className="menubar">

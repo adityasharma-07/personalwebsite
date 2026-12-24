@@ -7,8 +7,8 @@
 
 /* "i" points and their title card, after Wii Sports Resort's Island Flyover */
 .i-point { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; pointer-events: none; visibility: hidden; }
-.i-point-pop { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; animation: i-pop 0.7s ease-out both; transition: opacity 0.8s ease, transform 0.8s ease; }
-.i-point-pop[data-leaving] { opacity: 0; transform: translateY(-10px) scale(0.9); animation: none; }
+.i-point-pop { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; animation: i-pop 0.7s ease-out both; }
+.i-point-pop[data-leaving] { animation: i-pop-out 1s ease-in-out forwards; }
 .i-point-pop .info-badge { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(190, 250, 255, 0.95)); }
 /* the see-through aqua rings that ripple out around the disc */
 .i-bubble {
@@ -24,9 +24,9 @@
 .i-card {
   position: absolute; z-index: 7; left: 16px; bottom: 18px; width: min(500px, calc(100% - 84px)); cursor: pointer; pointer-events: auto;
   font-family: 'M PLUS Rounded 1c', 'Nunito Variable', Nunito, system-ui, sans-serif;
-  animation: i-card-in 0.6s 0.2s ease-out both; transition: opacity 0.8s ease, transform 0.8s ease;
+  animation: i-card-in 0.6s 0.2s ease-out both;
 }
-.i-card[data-leaving] { opacity: 0; transform: translateX(-36px); animation: none; pointer-events: none; }
+.i-card[data-leaving] { animation: i-card-out 1s ease-in-out forwards; pointer-events: none; }
 /* title: the badge, then white lettering with a slate outline, sitting straight on the scene */
 .i-card-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-bottom: -6px; }
 .i-card-head .info-badge { flex: none; width: 48px; height: 48px; filter: drop-shadow(0 0 0 #5cc9d6) drop-shadow(0 0 5px rgba(90, 220, 235, 0.8)); }
@@ -42,6 +42,14 @@
 }
 .i-card p { margin: 0; font-size: 0.96rem; line-height: 1.4; font-weight: 500; }
 .i-card a { display: inline-block; margin-top: 4px; font-size: 0.82rem; font-weight: 800; color: #0b6f9c; text-decoration: underline; }
+.i-card-goto {
+  display: block; margin-top: 8px; padding: 5px 14px 6px; cursor: pointer; border-radius: 999px;
+  font: 800 0.82rem/1.2 inherit; font-family: inherit; color: #fff; background: linear-gradient(#35b96a, #13783c);
+  border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+.i-card-goto:hover { filter: brightness(1.12); }
+@keyframes i-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-10px) scale(0.9); } }
+@keyframes i-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-24px); } }
 @keyframes i-card-in { from { opacity: 0; transform: translateX(-50px); } to { opacity: 1; transform: none; } }
 /* the card takes the bottom of the screen, so the hint text steps aside */
 .sky:has(.i-card:not([data-leaving])) .stage-hint { visibility: hidden; transition: none; }

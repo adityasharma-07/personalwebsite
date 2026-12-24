@@ -4,6 +4,7 @@ import { getMuted, setMuted, sfx, subscribeMute, unlock } from '../audio'
 import { getFound, markFound, register, subscribeFound } from '../found'
 import Starfield, { type StarLink } from '../components/Starfield'
 import LinkIcon from '../components/LinkIcon'
+import InfoBadge from '../scene/InfoBadge'
 import type { WorldApi } from '../scene/World'
 import { profile } from '../resume'
 import './Sky.css'
@@ -115,7 +116,9 @@ export default function Sky() {
         title="things you've found: keep looking"
         aria-label={`${progress.found} of ${progress.total} things found`}
       >
-        <span className="found-star" key={progress.lastFoundAt} data-pop={progress.lastFoundAt > 0 || undefined}>✦</span>
+        <span className="found-star" key={progress.lastFoundAt} data-pop={progress.lastFoundAt > 0 || undefined}>
+          <InfoBadge />
+        </span>
         <b>{progress.found}</b>
         <span className="found-total">/ {progress.total}</span>
       </div>

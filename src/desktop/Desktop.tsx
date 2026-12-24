@@ -25,7 +25,11 @@ function useClock() {
  * A self-contained retro desktop at a fixed 800x600 that scales to fit its container.
  * `onExit` is called when the visitor chooses Shut Down (defaults to going back to the sky).
  */
-export default function Desktop({ onExit, embedded = false }: { onExit?: () => void; embedded?: boolean }) {
+export type OpenRequest = { app: AppId; entry?: string; n: number }
+
+type Props = { onExit?: () => void; embedded?: boolean; request?: OpenRequest | null }
+
+export default function Desktop({ onExit, embedded = false, request }: Props) {
   const [booted, setBooted] = useState(false)
   const [state, dispatch] = useReducer(reducer, initialState)
   const [scale, setScale] = useState(1)
@@ -81,6 +85,23 @@ export default function Desktop({ onExit, embedded = false }: { onExit?: () => v
     sfx.startup()
     dispatch({ type: 'open', app: 'about', w: APP_MAP.about.w, h: APP_MAP.about.h })
   }, [booted])
+
+  // something outside the screen (a desk card) asked for a window
+  useEffect(() => {
+    if (!booted || !request) return
+    const def = APP_MAP[request.app]
+    dispatch({ type: 'open', app: request.app, w: def.w, h: def.h })
+    setSelected(request.app)
+    const { entry } = request
+    if (!entry) return
+    const id = window.setTimeout(() => {
+      const el = dtRef.current?.querySelector<HTMLElement>(`[data-entry="${entry}"]`)
+      const doc = el?.parentElement
+      const first = doc?.firstElementChild as HTMLElement | null | undefined
+      if (el && doc && first) doc.scrollTop = el.offsetTop - first.offsetTop
+    }, 60)
+    return () => window.clearTimeout(id)
+  }, [booted, request])
 
   const openApp = (app: AppId) => {
     const def = APP_MAP[app]

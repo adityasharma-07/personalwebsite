@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
-import Desktop from '../desktop/Desktop'
+import Desktop, { type OpenRequest } from '../desktop/Desktop'
 import { DESK_ITEMS, PLACEHOLDER, itemIdFor } from './deskItems'
 import { setStageAudio, sfx, unlock } from '../audio'
 import { markFound, register } from '../found'
@@ -73,6 +73,9 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
   const openRef = useRef<string | null>(null)
   const showCardRef = useRef<(id: string | null) => void>(() => {})
   const markerRef = useRef<HTMLDivElement>(null)
+  const [request, setRequest] = useState<OpenRequest | null>(null)
+  const sitDownRef = useRef<() => void>(() => {})
+  const holdCardRef = useRef<(hold: boolean) => void>(() => {})
 
   useEffect(() => {
     const mount = mountRef.current!
@@ -252,7 +255,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       if (openRef.current) sfx.iclose()
       openRef.current = null
       setTip((t) => t && { ...t, leaving: true })
-      tipTimer = window.setTimeout(() => setTip(null), 850)
+      tipTimer = window.setTimeout(() => setTip(null), 1050) // after the 1s fade-out
     }
     const showCard = (id: string | null, again = false) => {
       if (!id) return hideCard()
@@ -261,7 +264,14 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       setTip({ id, again, n: ++tipCount })
       if (again) sfx.ipoint() // a first find already chimes from markFound
       const words = DESK_ITEMS[id]?.body ?? PLACEHOLDER
-      tipTimer = window.setTimeout(hideCard, Math.min(12000, 4000 + words.length * 45))
+      const stay = DESK_ITEMS[id]?.goto ? 12000 : Math.min(12000, 4000 + words.length * 45)
+      tipTimer = window.setTimeout(hideCard, stay)
+    }
+    // the card waits while the pointer is on it
+    holdCardRef.current = (hold) => {
+      if (!openRef.current) return
+      window.clearTimeout(tipTimer)
+      if (!hold) tipTimer = window.setTimeout(hideCard, 4000)
     }
     showCardRef.current = showCard
 
@@ -611,6 +621,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
     const forward = () => setStage(stageRef.current + 1)
     const back = () => setStage(stageRef.current - 1)
     apiRef.current = { back, forward }
+    sitDownRef.current = () => setStage(2)
     root?.setAttribute('data-stage', '0')
 
     // Which model click moves us forward from each stage.
@@ -868,6 +879,8 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
               data-leaving={tip.leaving || undefined}
               role="status"
               onClick={() => showCardRef.current(null)}
+              onPointerEnter={() => holdCardRef.current(true)}
+              onPointerLeave={() => holdCardRef.current(false)}
             >
               <div className="i-card-head">
                 <InfoBadge />
@@ -875,6 +888,19 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
               </div>
               <div className="i-card-body">
                 <p>{DESK_ITEMS[tip.id].body ?? PLACEHOLDER}</p>
+                {DESK_ITEMS[tip.id].goto && (
+                  <button
+                    className="i-card-goto"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const { app, entry } = DESK_ITEMS[tip.id].goto!
+                      setRequest((r) => ({ app, entry, n: (r?.n ?? 0) + 1 }))
+                      sitDownRef.current()
+                    }}
+                  >
+                    {DESK_ITEMS[tip.id].goto!.label} →
+                  </button>
+                )}
                 {DESK_ITEMS[tip.id].link && (
                   <a href={DESK_ITEMS[tip.id].link!.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                     {DESK_ITEMS[tip.id].link!.label}
@@ -888,7 +914,7 @@ export default function World({ rootRef, interactiveRef, ignoreRef, apiRef, onRe
       {mountDesktop &&
         createPortal(
           // Shut Down steps back one level (to the desk) instead of all the way out.
-          <Desktop embedded onExit={() => apiRef.current.back()} />,
+          <Desktop embedded request={request} onExit={() => apiRef.current.back()} />,
           screenEl,
         )}
     </>

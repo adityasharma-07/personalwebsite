@@ -162,12 +162,13 @@
 .found-counter[data-ready] { opacity: 1; }
 .found-counter b { font-weight: 600; color: #fff; min-width: 1ch; text-align: right; }
 .found-total { opacity: 0.6; }
-.found-star { color: #ffd98a; display: inline-block; font-size: 0.75rem; }
+.found-star { display: block; align-self: center; width: 18px; height: 18px; }
+.found-star svg { display: block; width: 100%; height: 100%; }
 .found-star[data-pop] { animation: found-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes found-pop {
-  0% { transform: scale(1); text-shadow: none; }
-  30% { transform: scale(2.1) rotate(40deg); text-shadow: 0 0 12px rgba(255, 215, 120, 0.95); }
-  100% { transform: scale(1) rotate(0); }
+  0% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.8); filter: drop-shadow(0 0 8px rgba(130, 240, 255, 0.95)); }
+  100% { transform: scale(1); filter: none; }
 }
 .found-counter[data-complete] { color: #ffe9b0; border-color: rgba(255, 214, 120, 0.7); box-shadow: 0 0 16px rgba(255, 200, 90, 0.28); }
 .sky[data-landed] .found-counter { display: none; }
