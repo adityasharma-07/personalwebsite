@@ -54,7 +54,7 @@ On campus I run operations for the UMD ACM chapter and mentor first-years with D
 
 I play competitive badminton, I love hiking, I love music, and I have a soft spot for cool-looking lamps (check the desk).
 
-Tip: double-click the icons on the left to open my resume. There's a game and a paint pad in here too.`
+Tip: double-click the icons on the left to learn more. There's a game and a paint pad in here too.`
 
 export const APPS: AppDef[] = [
   {
