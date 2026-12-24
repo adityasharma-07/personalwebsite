@@ -311,8 +311,27 @@ export const sfx = {
   deselect: () => tone(440, 0, 0.09, 'triangle', 0.03),
   /** a new thing found: a tiny rising twinkle */
   found: () => {
-    bell(1568, 0, 0.5, 0.03)
-    bell(2093, 0.08, 0.6, 0.026)
+    // a bright, bouncy "i point" chime (our own, in the spirit of holiday-resort games):
+    // an airy swoosh up, a quick run of chimes, then a sparkle tail
+    sweep(700, 3600, 0.3, 0.022, 1.4)
+    ;[1046.5, 1318.51, 1568, 2093].forEach((f, i) => bell(f, 0.06 + i * 0.065, 0.45, 0.03))
+    bell(2637, 0.34, 0.9, 0.028)
+    ;[3135.96, 3951.07, 3135.96].forEach((f, i) => bell(f, 0.46 + i * 0.07, 0.35, 0.009))
+    sweep(1800, 900, 0.22, 0.012, 1.2, 0.2) // the card sliding in
+  },
+  /** looking at an i point again: a short two-note blip */
+  ipoint: () => {
+    sweep(900, 2600, 0.2, 0.016, 1.4)
+    bell(1568, 0.04, 0.3, 0.028)
+    bell(2093, 0.11, 0.35, 0.024)
+    bell(2637, 0.18, 0.55, 0.02)
+    sweep(1800, 900, 0.22, 0.01, 1.2, 0.16)
+  },
+  /** the i point and card fading away */
+  iclose: () => {
+    bell(1568, 0, 0.3, 0.012)
+    bell(1046.5, 0.07, 0.4, 0.01)
+    sweep(1600, 600, 0.35, 0.01, 1.2)
   },
   /** everything found: a little fanfare of chimes */
   complete: () => {
